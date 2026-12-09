@@ -1,5 +1,6 @@
-# data is downloaded, not committed
+# data is downloaded or rebuilt locally, not committed
 data/raw/
+data/processed/*.parquet
 *.duckdb
 *.duckdb.wal
 __pycache__/

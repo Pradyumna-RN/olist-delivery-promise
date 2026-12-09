@@ -14,11 +14,11 @@
 
 ## TL;DR: the five findings
 
-1. **Lateness is a satisfaction cliff, not a gradient.** On-time orders draw a 1–2 star review **11.5%** of the time. One to three days late: **32.2%**. Four to seven days late: **67.6%**. Past a week it plateaus at **79.3%** — the first week decides almost everything. Arriving 4+ days early only nudges it down to **9.1%**.
-2. **The damage is huge and it survives controls.** Late orders get 1–2 stars **62.4%** of the time versus **9.25%** on time (6.7×). A controlled logistic regression gives an odds ratio of **15.8** [14.9, 16.7] — barely below the raw **16.3** — and an average marginal effect of **50.9 pp** [49.7, 52.1]. Distance, freight, price, weight, category and month do not explain it away.
+1. **Lateness is a satisfaction cliff, not a gradient.** The near-boundary bucket (early 0–3 days or exactly on time) draws a 1–2 star review **11.5%** of the time; all on-time orders pooled are **9.25%**, because the large early-by-4+-days group sits at **9.1%**. One to three days late: **32.2%**. Four to seven days late: **67.6%**. Past a week it plateaus at **79.3%** — and that 8+-day tail is the real driver: 43.6% of late orders but 55.3% of late low reviews.
+2. **The damage is huge and it survives controls.** Late orders get 1–2 stars **62.4%** of the time versus **9.25%** on time (6.7×). A controlled logistic regression gives an odds ratio of **15.8** [14.9, 16.7] — barely below the raw **16.3** — and an average marginal effect of **50.9 pp** [49.7, 52.1]. Adding route fixed effects (OR **15.6**) or seller fixed effects (OR **16.6**, large sellers only) barely moves it either. Distance, freight, price, weight, category and month do not explain it away.
 3. **6.7% of orders produce 32.5% of all 1–2 star reviews.** Late orders are a small operational failure and a large reputational one.
 4. **The promise is padded in aggregate but misallocated across routes.** Median promise is **24 days** against a **10-day** median delivery. Yet 11 routes are *under*-promised (16,450 orders, **11.6%** late), including **SP → RJ**: 7,925 orders, **14.1%** late, a 25-day promise against its own 31-day 90th percentile. Nine routes are *over*-promised (3,151 orders, **2.8%** late; RS → SP promises 28 days for a 15-day 90th percentile).
-5. **Capping the worst routes is cheap; blanket padding is not.** A 10% route-level late target changes 14 routes, adds **0.76 promised days** network-wide and avoids **41 low reviews per 10,000 orders**. A 5% target costs **3.22 days** for **117 per 10,000**. But the break-even conversion loss is only **0.55% per extra promised day** at the 10% cap — this dataset cannot show that padding pays, only what would have to be true.
+5. **Capping the worst routes is cheap; blanket padding is not.** A 10% route-level late target changes 14 routes, adds **0.76 promised days** network-wide and avoids **41 low reviews per 10,000 orders**. A 5% target costs **3.22 days** for **117 per 10,000**. A temporal holdout (fit 2017 → test 2018) lands at **10.10%** for a 10% target in aggregate but misses badly on deteriorating routes, so promises need regular re-fitting. But the break-even conversion loss is only **0.55% per extra promised day** at the 10% cap — this dataset cannot show that padding pays, only what would have to be true.
 
 The retention framing in the project title does **not** survive the data: only **3.0%** of customers ever order twice. That check, and what it means, is [below](#why-the-title-overclaims).
 
@@ -38,6 +38,8 @@ The retention framing in the project title does **not** survive the data: only *
 
 The break at zero is the finding. A model that treats delay as a straight line would understate the first late day and overstate the tenth. It is also why the rest of the project models a binary `is_late` and discusses lateness in weeks.
 
+Two clarifications the table needs. First, **11.5% is the near-boundary bucket** (early 0–3 days or delivered exactly on the estimated date), not all on-time orders: pooled on-time is **9.25%**, because 83,016 of the 88,983 on-time orders arrived 4+ days early at a 9.1% rate. Second, **the 8+-day tail drives the binary effect**: it is 2,771 of 6,361 late orders (43.6%) but contributes 2,196 of 3,969 late low reviews (55.3%) — while 1–3 days late, despite being 29.1% of late orders, contributes only 15.0% of late low reviews. Lateness is defined at date level throughout: `delay_days = 0` (arrived on the estimated date) is on time, and `delay_days = 1` is the first late day.
+
 ![Dose-response](reports/figures/02_dose_response.png)
 
 ### 2. The effect is not a distance or category artefact
@@ -46,8 +48,9 @@ The break at zero is the finding. A model that treats delay as a straight line w
 - Low-review gap: **53.1 pp**, bootstrap interval **[52.0, 54.3]**.
 - Controlled logistic regression (distance, log freight, log price, weight, category group, purchase month): odds ratio **15.75** [14.85, 16.71] versus **16.28** [15.40, 17.22] uncontrolled. Pseudo-R² is 0.149.
 - Robustness: single-item/single-seller orders OR **19.0**; delays trimmed to p1–p99 OR **14.3**; dropping distance (keeping the 480 geolocation-missing orders) OR **15.5**. The result is not a basket-size or outlier artefact.
+- **Route fixed effects** (68 routes with ≥100 orders, 88,397 orders): OR **15.6**. **Seller fixed effects** (197 sellers with ≥100 single-seller orders, 55,387 orders — 58% of volume): OR **16.6**. Within the same route, and within the same large seller, a late order is still roughly sixteen times as likely to draw a 1–2 star review. Seller quality is the obvious confounder a reviewer would raise; this is the direct check, and it does not move the estimate.
 
-Language matters here: lateness is **associated with** a 51-point higher probability of a bad review. Product quality, seller communication and stockouts are unmeasured, and a delay can be a symptom of them. The size and robustness justify acting; they do not prove causation.
+Language matters here: lateness is **associated with** a 51-point higher probability of a bad review. Route and seller fixed effects remove a lot of confounding structure, but product quality, seller communication and stockouts are still unmeasured, and a delay can be a symptom of them. The size and robustness justify acting; they do not prove causation.
 
 ### 3. The promise problem is allocation, not just length
 
@@ -76,6 +79,8 @@ For a target late rate `T`, the required promise on a route is the `(1 − T)` q
 
 The reset rows are the diagnostic. The network *could* shorten promises by an average of **2.4 days** and accept a 9.4% late rate — that is a conversion bet, not a free win. The cap rows are the safe version: buy days only where the route misses the target. Read together, the promise is **not too short everywhere; it is badly allocated**.
 
+The scenario table above is in-sample, so notebook 04 also runs a **temporal holdout**: fit each route's required promise on its **2017** deliveries only (routes with ≥100 fit orders and ≥30 test orders: 48 routes, 47,277 orders in 2018), then apply those promises to **2018**. In aggregate the quantiles transfer well — a 10% target lands at **10.10%** achieved in 2018 and a 5% target at **5.31%**, even though 2018 ran hotter (7.71% late vs 5.58% in 2017 on single-seller orders). At route level they do not: SP → CE, fitted at a 29-day promise for a 10% target, actually ran **20.4%** late in 2018. So the aggregate calibration is trustworthy, but individual route promises must be re-fit and monitored regularly — a one-off setting from last year's quantiles will drift on deteriorating corridors.
+
 The break-even is deliberately conservative in one direction and optimistic in the other. It assumes an avoided low review equals a saved order, which is generous; but 0.55% conversion loss per extra promised day is a demanding bar. Olist has no impressions, carts or sessions, so the honest conclusion is: **fix the exposed routes, then measure conversion**. Do not blanket-pad because reviews improved.
 
 ![Policy scenarios](reports/figures/04_policy_scenarios.png)
@@ -95,7 +100,10 @@ The break-even is deliberately conservative in one direction and optimistic in t
 | Median promised / actual delivery | 24 / 10 days |
 | Cliff's delta (review score) | −0.64 (large) |
 | Controlled OR for lateness | 15.75 [14.85, 16.71] |
+| OR with route fixed effects | 15.6 (68 routes) |
+| OR with seller fixed effects | 16.6 (197 large sellers) |
 | Average marginal effect | 50.9 pp [49.7, 52.1] |
+| Holdout (fit 2017 → test 2018), 10% target | 10.10% achieved |
 | Routes ≥100 single-seller orders | 69 (93.3% of all orders) |
 | Customers with ≥2 orders | 2.97% [2.86, 3.08] |
 
@@ -148,7 +156,7 @@ Why the window: 2016 has almost no delivered orders and 2018-09 is partial, so b
 |---|---|
 | `promised_days` | `estimated delivery date − purchase date`, in whole days |
 | `actual_days` | `delivered date − purchase date`, in whole days |
-| `delay_days` | `actual_days − promised_days`; positive = late |
+| `delay_days` | `actual_days − promised_days`; `0` means delivered on the estimated date (on time), `1` is the first late day |
 | `is_late` | `delay_days > 0` (date-level, never timestamps) |
 | `low_review` | `review_score ≤ 2` |
 | Route | `seller_state → customer_state`, single-seller orders only, ≥100 orders |
@@ -159,8 +167,8 @@ Why the window: 2016 has almost no delivered orders and 2018-09 is partial, so b
 - **Mann–Whitney U** on review score with **Cliff's delta** and threshold labels — the rank test, not a t-test on an ordinal 1–5 scale.
 - **Bootstrap** percentile interval (10,000 draws) for the low-review gap.
 - **Logistic regression** with HC1 robust covariance; odds ratios with 95% CIs; **average marginal effects** and a parametric-bootstrap interval (400 draws from `N(β, cov)`).
-- **Robustness**: single-item/single-seller, p1–p99 delay trim, distance dropped.
-- **Policy simulation**: per-route `(1 − target)` quantile of actual days, rounded up, with the achieved rate recomputed — not assumed.
+- **Robustness**: single-item/single-seller, p1–p99 delay trim, distance dropped, plus **route fixed effects** and **seller fixed effects** (large sellers with ≥100 single-seller orders).
+- **Policy simulation**: per-route `(1 − target)` quantile of actual days, rounded up, with the achieved rate recomputed — not assumed. Validated with a **temporal holdout** (quantiles fit on 2017, applied to 2018).
 - **Repeat check**: Wilson interval and chi-square on first-order lateness vs any second order, restricted to first orders with ≥2 months of follow-up.
 
 ---
@@ -226,13 +234,13 @@ So “lost customers” here means a lost *review* on that order, not measured c
 
 ## Caveats
 
-- **Observational, not causal.** Lateness correlates with destination, distance, month, seller and product. Controls shrink the OR from 16.3 to 15.8 — almost nothing — but unmeasured product quality, communication and stockouts remain.
+- **Observational, not causal.** Lateness correlates with destination, distance, month, seller and product. Controls shrink the OR from 16.3 to 15.8 — almost nothing — and route fixed effects (15.6) and seller fixed effects on large sellers (16.6) barely move it either. Still unmeasured: product quality, seller communication and stockouts, which may cause both the delay and the bad review. Seller fixed effects cover only the 197 sellers with ≥100 single-seller orders (58% of orders); the long tail of small sellers cannot carry a fixed effect.
 - **Reviews are deduped to the latest answer.** 98,994 review rows cover 98,447 orders; **547 extra rows** were dropped. Five malformed CSV lines were skipped by the reader and are counted in `qc_review_rejects.csv`.
 - **863 delivered orders have no review** and are excluded. They may differ systematically from reviewed orders.
 - **Delivered orders only.** Cancelled and unavailable orders are out of scope, and they may be the worst customer experience of all.
 - **Distance is a proxy.** Median lat/lng per zip prefix, haversine straight line; 480 rows (0.50%) have no match. Road distance and carrier network are not observed.
 - **Route-level promise simulation uses the route median promise** as “current”, while the observed late rate uses each order’s own promise. Route-level medians and per-order promises can diverge, so the cap is an approximation, not a forecast.
-- **In-sample counterfactual.** Required promises are computed from the same deliveries being graded. If sellers respond to a looser promise by shipping later, the gains shrink.
+- **In-sample counterfactual, holdout-checked in aggregate.** Required promises are computed from the same deliveries being graded. If sellers respond to a looser promise by shipping later, the gains shrink. The 2017→2018 holdout lands close to target in aggregate (10.10% at a 10% target) but misses badly on individual deteriorating routes (SP → CE at 20.4%), so route promises need periodic re-fitting, not a one-off setting.
 - **No conversion, impressions or margin data.** The break-even is a sensitivity device, not an estimate of policy value. Assuming one avoided low review equals one saved order is optimistic.
 - **One marketplace, 2017–2018, Brazil.** The method transfers; the coefficients and route list do not.
 - **Window restriction.** 2016 and 2018-09 are excluded (263 orders), because both are too sparse/partial for fair monthly comparisons.

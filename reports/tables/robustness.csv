@@ -3,3 +3,5 @@ specification,n,late_share_pct,odds_ratio,or_ci_low,or_ci_high,ame_pp,ame_ci_low
 "single-item, single-seller only",85419,6.83,19.008,17.863,20.225,52.74,51.46,53.86
 "delay trimmed to p1-p99 [-35, 18] days",93089,5.8,14.288,13.428,15.203,48.54,47.37,49.77
 main without distance_km (keeps geo-missing orders),95328,6.67,15.461,14.584,16.39,50.52,49.16,51.7
+route fixed effects (68 routes),88397,6.69,15.574,14.64,16.567,49.71,48.09,50.9
+"seller fixed effects (197 sellers, >=100 orders)",55387,6.8,16.586,15.319,17.957,50.03,48.39,51.53
