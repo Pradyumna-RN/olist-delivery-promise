@@ -14,7 +14,7 @@
 
 ## TL;DR: the five findings
 
-1. **Lateness is a satisfaction cliff, not a gradient.** On-time orders draw a 1–2 star review **11.5%** of the time. One to three days late: **32.2%**. Four to seven days late: **67.6%**. Past a week it plateaus at **79.3%** — the first week decides almost everything. Arriving early buys nothing extra (**9.1%**).
+1. **Lateness is a satisfaction cliff, not a gradient.** On-time orders draw a 1–2 star review **11.5%** of the time. One to three days late: **32.2%**. Four to seven days late: **67.6%**. Past a week it plateaus at **79.3%** — the first week decides almost everything. Arriving 4+ days early only nudges it down to **9.1%**.
 2. **The damage is huge and it survives controls.** Late orders get 1–2 stars **62.4%** of the time versus **9.25%** on time (6.7×). A controlled logistic regression gives an odds ratio of **15.8** [14.9, 16.7] — barely below the raw **16.3** — and an average marginal effect of **50.9 pp** [49.7, 52.1]. Distance, freight, price, weight, category and month do not explain it away.
 3. **6.7% of orders produce 32.5% of all 1–2 star reviews.** Late orders are a small operational failure and a large reputational one.
 4. **The promise is padded in aggregate but misallocated across routes.** Median promise is **24 days** against a **10-day** median delivery. Yet 11 routes are *under*-promised (16,450 orders, **11.6%** late), including **SP → RJ**: 7,925 orders, **14.1%** late, a 25-day promise against its own 31-day 90th percentile. Nine routes are *over*-promised (3,151 orders, **2.8%** late; RS → SP promises 28 days for a 15-day 90th percentile).
