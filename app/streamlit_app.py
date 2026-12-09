@@ -185,7 +185,7 @@ fig.update_layout(
     xaxis=dict(gridcolor="#f2f2f5"),
     showlegend=False,
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption(
     f"Late orders are **{low_late / low_ontime:.1f}×** as likely to draw a 1–2 star review. "
     "The first late day does most of the damage; the chart is descriptive, not causal."
@@ -214,7 +214,7 @@ else:
         )
         heat.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10),
                            coloraxis_colorbar=dict(title="late %"))
-        st.plotly_chart(heat, use_container_width=True)
+        st.plotly_chart(heat, width="stretch")
     with right:
         worst = routes.nlargest(10, "late_rate_pct")[
             ["route", "orders", "median_promised_days", "late_rate_pct", "low_review_rate_pct"]
@@ -224,7 +224,7 @@ else:
             worst.rename(columns={
                 "route": "Route", "orders": "Orders", "median_promised_days": "Promise (d)",
                 "late_rate_pct": "Late %", "low_review_rate_pct": "Low review %"}),
-            hide_index=True, use_container_width=True, height=360,
+            hide_index=True, width="stretch", height=360,
         )
     st.caption(
         "Long-distance corridors carry the lateness. Routes with padded promises sit low on the heatmap "
@@ -274,7 +274,7 @@ fig2.update_layout(height=420, margin=dict(l=10, r=10, t=10, b=10),
                    plot_bgcolor="white", paper_bgcolor="white",
                    yaxis=dict(gridcolor="white"), xaxis=dict(gridcolor="#e6e6ea"))
 st.markdown(f"**Routes contributing most of the gain at a {target:.0%} target**")
-st.plotly_chart(fig2, use_container_width=True)
+st.plotly_chart(fig2, width="stretch")
 
 breakeven = (avoided * AME) / (10_000 * avg_extra) if avg_extra else float("nan")
 st.caption(
