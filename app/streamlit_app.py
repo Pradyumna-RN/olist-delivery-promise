@@ -26,7 +26,7 @@ INK = "#1b1b1f"
 MUTED = "#6b6b76"
 
 st.set_page_config(
-    page_title="Late Delivery, Lost Customers — Olist",
+    page_title="Delivery Promise Optimization — Olist",
     page_icon="📦",
     layout="wide",
 )
@@ -125,7 +125,7 @@ st.markdown(
       <div style="font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase; color:{MUTED};">
         Olist Brazilian marketplace · 2017-01 to 2018-08 · delivered orders only
       </div>
-      <h1 style="margin:0.2rem 0 0.2rem 0; font-size:2rem;">Late Delivery, Lost Customers</h1>
+      <h1 style="margin:0.2rem 0 0.2rem 0; font-size:2rem;">Delivery Promise Optimization</h1>
       <div style="color:{MUTED}; font-size:1rem;">
         How should the marketplace set its delivery promise, and what do late deliveries really cost in satisfaction?
       </div>

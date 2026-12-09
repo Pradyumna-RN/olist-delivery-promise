@@ -1,4 +1,6 @@
-# Late Delivery, Lost Customers
+# Delivery Promise Optimization: Olist E-Commerce
+
+> **Result in three lines:** late deliveries draw 1–2 star reviews **62%** of the time versus **9%** on time (odds ratio 15.8, unchanged under route and seller fixed effects). The damage is a cliff in the first week late, not a gradient. Capping the worst routes at a 10% late rate costs **+0.76 promised days** network-wide; blanket padding is not supported by this data.
 
 ![Streamlit app — dose-response, route heatmap and the promise lever](assets/streamlit-app.png)
 
@@ -20,7 +22,7 @@
 4. **The promise is padded in aggregate but misallocated across routes.** Median promise is **24 days** against a **10-day** median delivery. Yet 11 routes are *under*-promised (16,450 orders, **11.6%** late), including **SP → RJ**: 7,925 orders, **14.1%** late, a 25-day promise against its own 31-day 90th percentile. Nine routes are *over*-promised (3,151 orders, **2.8%** late; RS → SP promises 28 days for a 15-day 90th percentile).
 5. **Capping the worst routes is cheap; blanket padding is not.** A 10% route-level late target changes 14 routes, adds **0.76 promised days** network-wide and avoids **41 low reviews per 10,000 orders**. A 5% target costs **3.22 days** for **117 per 10,000**. A temporal holdout (fit 2017 → test 2018) lands at **10.10%** for a 10% target in aggregate but misses badly on deteriorating routes, so promises need regular re-fitting. But the break-even conversion loss is only **0.55% per extra promised day** at the 10% cap — this dataset cannot show that padding pays, only what would have to be true.
 
-The retention framing in the project title does **not** survive the data: only **3.0%** of customers ever order twice. That check, and what it means, is [below](#why-the-title-overclaims).
+This project measures **lost reviews, not lost customers**: only **3.0%** of customers ever order twice, so retention cannot be the headline. That check, and what it means, is [below](#what-this-project-cant-say-about-retention).
 
 ---
 
@@ -176,7 +178,7 @@ Why the window: 2016 has almost no delivered orders and 2018-09 is partial, so b
 ## Repository structure
 
 ```
-04-Late Delivery, Lost Customers project/
+delivery-promise-olist/
 ├── app/
 │   └── streamlit_app.py
 ├── assets/
@@ -203,6 +205,9 @@ Why the window: 2016 has almost no delivered orders and 2018-09 is partial, so b
 │   ├── run_notebooks.py
 │   ├── stats_utils.py
 │   └── viz.py
+├── .streamlit/
+│   └── config.toml
+├── LICENSE
 ├── requirements.txt
 └── README.md
 ```
@@ -218,19 +223,21 @@ python src/run_notebooks.py      # executes notebooks 01–05 in place, writes f
 python -m streamlit run app/streamlit_app.py
 ```
 
+`data/processed/*.parquet` is gitignored, so run `build_dataset.py` once after cloning before starting the app.
+
 `download_data.py` is idempotent: existing files are skipped. The notebooks resolve the project root themselves, so they run from the repository root or from `notebooks/`.
 
 ---
 
-## Why the title overclaims
+## What this project can't say about retention
 
-The project is called *Late Delivery, Lost Customers*, so it has to confront the retention question instead of assuming it.
+Late deliveries are costly for satisfaction, but this dataset cannot show that they cost customers. The repeat check was run before building any retention story around the result.
 
 - **Only 2,743 of 92,291 people (2.97%) ever place a second order** (95% Wilson interval [2.86%, 3.08%]). The marketplace is overwhelmingly one-purchase-per-person in this window.
 - Among first orders with at least two months of follow-up, the repeat rate is **3.31%** after an on-time first order and **2.67%** after a late one: a **−0.64 pp** gap, chi-square **p = 0.010**, observational.
 - That is statistically detectable but operationally tiny, and it cannot separate lateness from who the customer is. It is reported as **exploratory**, not as the headline.
 
-So “lost customers” here means a lost *review* on that order, not measured churn. That is the claim the data supports, and the claim the recommendations act on. A retention study needs customer-level cohorts over a longer horizon than Olist provides.
+So the cost measured here is a lost *review* on that order, not measured churn. That is the claim the data supports, and the claim the recommendations act on. A retention study needs customer-level cohorts over a longer horizon than Olist provides.
 
 ## Caveats
 
@@ -256,4 +263,4 @@ So “lost customers” here means a lost *review* on that order, not measured c
 
 ## Skills demonstrated
 
-DuckDB SQL on ~1M geolocation rows and 99k orders · multi-table joins and aggregation to order grain · review deduplication and date-level comparison · haversine distance · funnel auditing and data-quality disclosure · Mann–Whitney with Cliff's delta · bootstrap intervals · controlled logistic regression with odds ratios and average marginal effects · robustness checks · route segmentation and quantile-based policy simulation · break-even/sensitivity framing · Streamlit app · honest limitation writing
+DuckDB SQL on ~1M geolocation rows and 99k orders · multi-table joins and aggregation to order grain · review deduplication and date-level comparison · haversine distance · funnel auditing and data-quality disclosure · Mann–Whitney with Cliff's delta · bootstrap intervals · controlled logistic regression with odds ratios and average marginal effects · robustness checks · route segmentation and quantile-based policy simulation · route and seller fixed-effects models · temporal holdout validation of a policy simulation · break-even/sensitivity framing · Streamlit app · honest limitation writing
