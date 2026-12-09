@@ -1,0 +1,10 @@
+# data is downloaded, not committed
+data/raw/
+*.duckdb
+*.duckdb.wal
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.env
+*Playbook.md
