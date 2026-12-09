@@ -74,4 +74,6 @@ python src/run_notebooks.py     # runs notebooks 01–05
 python -m streamlit run app/streamlit_app.py
 ```
 
+**Deploy (Streamlit Cloud):** set the main file path to `app/streamlit_app.py`. `data/processed/orders.parquet` is committed to the repo, so the app loads its data directly — no download or build step runs on the server.
+
 **Skills shown:** DuckDB SQL · data-quality auditing · odds ratios & marginal effects · bootstrap intervals · fixed-effects robustness · policy simulation with temporal holdout · Streamlit · honest limitation writing
