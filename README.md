@@ -45,6 +45,7 @@
 ## Limitations (read before quoting numbers)
 
 - **Observational, not causal.** Product quality, seller communication and stockouts are unmeasured.
+- **Why not a predictive model?** The decision here is a transparent per-route promise rule (a target quantile of actual delivery times), and an explainable rule that operations can audit and adjust beats a black-box forecast of lateness or reviews.
 - **Reviews, not retention.** Only 3.0% of customers order twice, so this measures lost reviews, not lost customers.
 - **In-sample policy simulation.** A 2017→2018 holdout hits the target in aggregate (10.10% for a 10% target) but misses on individual routes (SP → CE ran 20.4% late), so promises need regular re-fitting.
 - **No conversion or margin data**, so the break-even is a sensitivity check, not a value estimate.
