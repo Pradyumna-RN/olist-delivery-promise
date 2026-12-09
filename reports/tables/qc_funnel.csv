@@ -1,0 +1,8 @@
+step_no,step,n
+1,All orders in olist_orders_dataset.csv,99441
+2,Status = delivered,96478
+3,+ delivered and estimated dates present,96470
+4,+ has at least one order item,96470
+5,+ has at least one review (latest kept),95607
+6,"Final orders_clean rows (one row per order, all months)",95607
+7,+ inside 2017-01 to 2018-08 analysis window,95344

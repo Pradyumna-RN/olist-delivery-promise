@@ -1,0 +1,10 @@
+metric,value
+orders_analysed,95344.0
+late_rate_pct,6.67
+low_review_rate_late_pct,62.4
+low_review_rate_ontime_pct,9.25
+mean_review_late,2.271
+mean_review_ontime,4.291
+median_promised_days,24.0
+median_actual_days,10.0
+missing_distance_rows,480.0

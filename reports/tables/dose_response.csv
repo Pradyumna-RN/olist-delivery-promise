@@ -1,0 +1,6 @@
+bucket,orders,low_reviews,low_rate_pct,ci_low_pct,ci_high_pct,mean_review,median_review,share_of_orders_pct
+early 4+d,83016,7549,9.093,8.9,9.291,4.304,5.0,87.07
+early 0-3d or on time,5967,685,11.48,10.696,12.314,4.112,5.0,6.258
+late 1-3d,1848,595,32.197,30.106,34.362,3.288,4.0,1.938
+late 4-7d,1742,1178,67.623,65.389,69.78,2.104,1.0,1.827
+late 8d+,2771,2196,79.249,77.699,80.718,1.697,1.0,2.906

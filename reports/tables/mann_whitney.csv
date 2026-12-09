@@ -1,0 +1,2 @@
+n_late,n_ontime,median_late,median_ontime,mean_late,mean_ontime,u_stat,p_value,cliffs_delta,magnitude
+6361,88983,1.0,5.0,2.2707,4.2909,102387944.0,0.0,-0.6382,large

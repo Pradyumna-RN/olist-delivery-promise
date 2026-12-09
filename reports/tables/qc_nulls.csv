@@ -1,0 +1,9 @@
+column_name,n_null,n_rows
+weight_g,16,95607
+volume_cm3,16,95607
+freight_value,0,95607
+item_price,0,95607
+distance_km,480,95607
+review_score,0,95607
+category (unknown),1322,95607
+seller_state,0,95607
