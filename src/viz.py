@@ -70,13 +70,12 @@ def titled(ax, title: str, takeaway: str | None = None, ylabel: str | None = Non
         ax.spines[side].set_visible(False)
 
 
-def save(fig, name: str) -> pathlib.Path:
+def save(fig, name: str) -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     path = FIGURES / f"{name}.png"
     fig.savefig(path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"saved {path.relative_to(ROOT)}")
-    return path
 
 
 def bar_labels(ax, fmt: str = "{:.1f}%", pad: float = 3, fontsize: int = 9) -> None:
