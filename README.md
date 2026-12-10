@@ -6,6 +6,8 @@
 
 [![Streamlit app](assets/streamlit-app.png)](assets/streamlit-app.png)
 
+![Policy simulator](assets/streamlit-policy.png)
+
 **Data:** public [Olist Brazilian E-Commerce dataset](https://github.com/olist/work-at-olist-data), 99,441 orders (2016–2018). **Analysed:** 95,344 delivered orders · 6.7% late · 69 routes with ≥100 orders.
 **Stack:** DuckDB SQL → Python (pandas, statsmodels) → Jupyter → Streamlit
 
@@ -57,11 +59,16 @@
 
 ```
 ├── app/streamlit_app.py     # interactive dashboard
+├── assets/                  # README screenshots
+├── data/processed/          # orders.parquet + small CSVs (raw CSVs gitignored)
 ├── sql/                     # order build, quality checks, route metrics
 ├── src/                     # data build + stats utilities
 ├── notebooks/01–05          # EDA → dose-response → models → routes/policy → repeat check
 ├── reports/                 # figures and tables
-└── docs/METHODOLOGY.md      # funnel, definitions, statistics, full caveats
+├── docs/METHODOLOGY.md      # funnel, definitions, statistics, full caveats
+├── .streamlit/config.toml   # theme + minimal toolbar
+├── LICENSE
+└── requirements.txt
 ```
 
 ## Run it

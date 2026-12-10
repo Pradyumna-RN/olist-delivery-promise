@@ -40,9 +40,9 @@ GREY_TEXT = "#6b7280"  # chart text on the forced white background
 
 BUCKET_LABELS = {
     "early 4+d": "Early 4+ days",
-    "early 0-3d or on time": "Early 0-3 days / on time",
-    "late 1-3d": "Late 1-3 days",
-    "late 4-7d": "Late 4-7 days",
+    "early 0-3d or on time": "Early 0–3 days / on time",
+    "late 1-3d": "Late 1–3 days",
+    "late 4-7d": "Late 4–7 days",
     "late 8d+": "Late 8+ days",
 }
 MODES = {
@@ -52,7 +52,7 @@ MODES = {
 NO_BAR = {"displayModeBar": False}
 
 st.set_page_config(
-    page_title="Delivery Promise Optimization - Olist",
+    page_title="Delivery Promise Optimization — Olist",
     page_icon="📦",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -70,7 +70,7 @@ st.markdown(
          a dark theme - the dark-on-dark failure this guards against. */
       .stApp, [data-testid="stAppViewContainer"], body { background-color: #ffffff !important; }
       [data-testid="stWidgetLabel"] p, [data-testid="stRadio"] p { color: #18181b !important; }
-      [data-testid="stCaptionContainer"] p { color: #71717a !important; }
+      [data-testid="stCaptionContainer"] p { color: #52525b !important; }
       [data-testid="stMarkdownContainer"] p { color: #27272a !important; }
       [data-testid="stMarkdownContainer"] li { color: #27272a !important; }
       [data-testid="stMarkdownContainer"] p.blurb { color: #52525b !important; }
@@ -82,7 +82,7 @@ st.markdown(
       header[data-testid="stHeader"] { background: transparent; }
 
       .eyebrow { font-size: .75rem; letter-spacing: .09em; text-transform: uppercase;
-                 color: #71717a; }
+                 color: #52525b; }
       .hero h1 { font-size: 2.15rem; line-height: 1.12; letter-spacing: -0.02em;
                  font-weight: 700; margin: .35rem 0 .4rem 0; padding: 0;
                  color: #18181b; }
@@ -94,11 +94,11 @@ st.markdown(
       .kpi { background: #fafafa; border: 1px solid #e4e4e7;
              box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
              border-radius: 12px; padding: .8rem 1rem .85rem 1rem; }
-      .kpi .l { font-size: .78rem; letter-spacing: .02em; color: #71717a; }
+      .kpi .l { font-size: .78rem; letter-spacing: .02em; color: #52525b; }
       .kpi .v { font-size: 1.65rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em;
                 color: #18181b; margin-top: .1rem; }
       .kpi .s { font-size: .78rem; line-height: 1.35; min-height: 1.1em; margin-top: .1rem;
-                color: #71717a; }
+                color: #52525b; }
       .kpi.bad .s { color: #c2410c; }
       .kpi.good .s { color: #0f766e; }
 
@@ -160,7 +160,7 @@ def load_routes() -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def load_ame() -> tuple[float, float, float]:
-    """Average marginal effect of lateness on P(1-2 stars), from notebook 03."""
+    """Average marginal effect of lateness on P(1–2 stars), from notebook 03."""
     path = TABLES / "ame_is_late.csv"
     if not path.exists():
         return 0.30, 0.28, 0.32
@@ -304,16 +304,17 @@ low_ontime = df.loc[~df.is_late, "low_review"].mean() * 100
 kpi_row([
     ("Orders analysed", f"{len(df):,}", "delivered, 2017-01 to 2018-08", ""),
     ("Delivered late", f"{late_rate:.1f}%", "after the estimated date", ""),
-    ("1-2 stars when late", f"{low_late:.1f}%", f"{low_late / low_ontime:.1f}x the on-time rate", "bad"),
-    ("1-2 stars when on time", f"{low_ontime:.1f}%", "baseline", "good"),
+    ("1–2 stars when late", f"{low_late:.1f}%", f"{low_late / low_ontime:.1f}× the on-time rate", "bad"),
+    ("1–2 stars when on time", f"{low_ontime:.1f}%", "baseline", "good"),
     ("Median promise vs actual", f"{df.promised_days.median():.0f} vs {df.actual_days.median():.0f} d",
      "promised vs delivered", ""),
 ])
 
 # ------------------------------------------------------- damage-share insight strip
-late_orders_share = float(df.is_late.mean() * 100)
 late_low_share = float(df.loc[df.is_late, "low_review"].sum() / max(df.low_review.sum(), 1) * 100)
 late_df = df[df.is_late]
+one_star_late = float((late_df.review_score == 1).mean() * 100)
+one_star_ontime = float((df.loc[~df.is_late, "review_score"] == 1).mean() * 100)
 tail_low_share = float(
     late_df.loc[late_df.delay_bucket.astype(str) == "late 8d+", "low_review"].sum()
     / max(late_df.low_review.sum(), 1) * 100
@@ -321,12 +322,12 @@ tail_low_share = float(
 st.markdown(
     f"""
     <div class="insight">
-      <div><div class="n">{late_orders_share:.1f}%</div>
-           <div class="t">of orders arrive late</div></div>
+      <div><div class="n">{one_star_late:.0f}%</div>
+           <div class="t">of late orders get one star (vs {one_star_ontime:.1f}% on time)</div></div>
       <div><div class="n acc">{late_low_share:.0f}%</div>
-           <div class="t">of all 1-2 star reviews come from those late orders</div></div>
+           <div class="t">of all 1–2 star reviews come from those late orders</div></div>
       <div><div class="n">{tail_low_share:.0f}%</div>
-           <div class="t">of late low reviews are 8+ days late - the tail drives the damage</div></div>
+           <div class="t">of late low reviews are 8+ days late — the tail drives the damage</div></div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -335,10 +336,10 @@ st.markdown(
 # ------------------------------------------------------------------ dose response
 dose = dose_response(df)
 by_bucket = dose.set_index("bucket").low_rate.to_dict()
-blurb = "Share of orders that earn a 1-2 star review, by how delivery compares with the promised date."
+blurb = "Share of orders that earn a 1–2 star review, by how delivery compares with the promised date."
 if {"early 0-3d or on time", "late 1-3d", "late 8d+"} <= by_bucket.keys():
     blurb = (
-        f"Missing the promise by just 1-3 days lifts the 1-2 star rate from "
+        f"Missing the promise by just 1–3 days lifts the 1–2 star rate from "
         f"{by_bucket['early 0-3d or on time']:.0f}% to {by_bucket['late 1-3d']:.0f}%; "
         f"past a week it reaches {by_bucket['late 8d+']:.0f}%."
     )
@@ -352,7 +353,7 @@ fig.add_trace(go.Bar(
                  array=dose.ci_high - dose.low_rate, arrayminus=dose.low_rate - dose.ci_low,
                  color=GREY_TEXT, thickness=1.2, width=5),
     customdata=np.stack([dose.orders, dose.mean_review], axis=-1),
-    hovertemplate="<b>%{x}</b><br>1-2 star rate %{y:.1f}%<br>orders %{customdata[0]:,.0f}"
+    hovertemplate="<b>%{x}</b><br>1–2 star rate %{y:.1f}%<br>orders %{customdata[0]:,.0f}"
                   "<br>mean score %{customdata[1]:.2f}<extra></extra>",
 ))
 fig.add_trace(go.Scatter(
@@ -360,7 +361,7 @@ fig.add_trace(go.Scatter(
     textposition="top center", textfont=dict(size=13, color=GREY_TEXT), hoverinfo="skip",
 ))
 tidy(fig, 340)
-fig.update_yaxes(title_text="orders with 1-2 stars (%)", range=[0, float(dose.ci_high.max()) * 1.1])
+fig.update_yaxes(title_text="orders with 1–2 stars (%)", range=[0, float(dose.ci_high.max()) * 1.1])
 st.plotly_chart(fig, width="stretch", config=NO_BAR)
 st.caption("Bars show the rate with 95% Wilson intervals. Descriptive, not causal: route and seller fixed effects in "
            "the notebooks barely move the odds ratio, but unmeasured product and seller quality remain.")
@@ -406,7 +407,7 @@ else:
                 "late_rate_pct": st.column_config.ProgressColumn(
                     "Late rate", format="%.1f%%", min_value=0,
                     max_value=float(np.ceil(worst.late_rate_pct.max() / 5) * 5)),
-                "low_review_rate_pct": st.column_config.NumberColumn("1-2 stars", format="%.1f%%"),
+                "low_review_rate_pct": st.column_config.NumberColumn("1–2 stars", format="%.1f%%"),
             },
         )
     st.caption("Routes with padded promises sit low on the heatmap but may be paying for it in conversion, "
@@ -442,7 +443,9 @@ else:
         st.caption(
             f"Across {len(route_sizes)} routes with at least 100 orders, median promise length and late rate "
             f"correlate at r = {corr:.2f}. Orange bubbles run above the overall late rate, teal below it. "
-            "Several long-promise corridors still run hot: the problem is allocation, not just promise length."
+            "Several long-promise corridors still run hot: the problem is allocation, not just promise length. "
+            "This is not the effect of padding a route: longer routes naturally get longer promises and also "
+            "run later, so distance confounds the correlation."
         )
 
 # ------------------------------------------------------------------------ monthly
@@ -488,15 +491,15 @@ cat = (
 )
 cat_big = cat[cat.orders >= 1000].sort_values("late_rate", ascending=False)
 if not cat_big.empty:
-    top_cat = cat_big.iloc[0]
-    section(
-        4, "Some categories arrive late more often",
-        f"Among categories with at least 1,000 orders, {top_cat.category_group} arrives late most often "
-        f"({top_cat.late_rate * 100:.1f}% vs {late_rate:.1f}% overall). Category mix does not explain "
-        "the lateness effect away, though: notebook 03's controlled model, which includes category, "
-        "barely moves the odds ratio.",
-    )
     shown = cat_big.head(8).sort_values("late_rate")
+    lo_pct = float(shown.late_rate.min() * 100)
+    hi_pct = float(shown.late_rate.max() * 100)
+    section(
+        4, f"Category barely moves lateness ({lo_pct:.1f}–{hi_pct:.1f}%)",
+        f"The eight highest categories span just {lo_pct:.1f}% to {hi_pct:.1f}% late against "
+        f"{late_rate:.1f}% overall — about a point. That is consistent with notebook 03: adding category, "
+        "and route and seller fixed effects, barely moves the lateness odds ratio.",
+    )
     cfig = go.Figure(go.Bar(
         x=shown.late_rate * 100, y=shown.category_group, orientation="h", width=0.6,
         marker_color=[ACCENT if v * 100 > late_rate else GOOD for v in shown.late_rate],
@@ -509,9 +512,8 @@ if not cat_big.empty:
     cfig.update_xaxes(title_text="share arriving late (%)")
     cfig.update_yaxes(showgrid=False)
     st.plotly_chart(cfig, width="stretch", config=NO_BAR)
-    st.caption("Categories with at least 1,000 orders, worst on top. Longer, heavier or more "
-               "fragile supply chains plausibly sit behind this pattern; the data does not "
-               "identify the mechanism.")
+    st.caption("The eight categories with the highest late rates (each with at least 1,000 orders), worst on top. "
+               "Even the worst is only about a point above the overall rate; the data does not identify a mechanism.")
 
 # ------------------------------------------------------------------------ policy
 section(5, "Cap the worst routes; don’t pad everyone",
@@ -546,7 +548,7 @@ kpi_row([
     ("Late orders avoided / 10k", f"{avoided:,.0f}",
      "per 10,000 orders" if avoided > 0 else "negative: more late orders than today",
      "good" if avoided > 0 else "bad"),
-    ("1-2 star reviews avoided / 10k", f"{avoided * AME:,.0f}",
+    ("Low reviews avoided / 10k", f"{avoided * AME:,.0f}",
      f"95% CI {avoided * AME_LO:,.0f} to {avoided * AME_HI:,.0f}", "good" if avoided > 0 else "bad"),
 ])
 
