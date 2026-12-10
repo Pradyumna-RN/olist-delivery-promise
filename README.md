@@ -8,6 +8,8 @@
 
 ![Policy simulator](assets/streamlit-policy.png)
 
+**🔗 Live app:** https://delivery-promise-optimization-olist-e-commerce-epc3zbxvtpzumin.streamlit.app/
+
 **Data:** public [Olist Brazilian E-Commerce dataset](https://github.com/olist/work-at-olist-data), 99,441 orders (2016–2018). **Analysed:** 95,344 delivered orders · 6.7% late · 69 routes with ≥100 orders.
 **Stack:** DuckDB SQL → Python (pandas, statsmodels) → Jupyter → Streamlit
 
