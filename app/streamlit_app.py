@@ -28,8 +28,8 @@ GOOD = "#0f766e"     # on time / benefit
 NEUTRAL = "#94a3b8"
 INK = "#18181b"
 MUTED = "#71717a"
+LINE = "#e4e4e7"
 GRID = "#eceff1"
-FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
 BUCKET_LABELS = {
     "early 4+d": "Early 4+ days",
@@ -37,6 +37,10 @@ BUCKET_LABELS = {
     "late 1-3d": "Late 1–3 days",
     "late 4-7d": "Late 4–7 days",
     "late 8d+": "Late 8+ days",
+}
+MODES = {
+    "cap": "Cap: fix only routes above the target",
+    "reset": "Reset: set every route to the target (diagnostic)",
 }
 
 st.set_page_config(
@@ -46,33 +50,37 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# Note: no global font override, it would also replace Streamlit's icon font.
 st.markdown(
     f"""
     <style>
-      .block-container {{ max-width: 1180px; padding-top: 2.2rem; padding-bottom: 3rem; }}
+      .block-container {{ max-width: 1180px; padding-top: 2rem; padding-bottom: 3rem; }}
       #MainMenu, footer {{ visibility: hidden; }}
       header[data-testid="stHeader"] {{ background: transparent; }}
-      html, body, [class*="st-"] {{ font-family: {FONT}; }}
 
       .eyebrow {{ font-size: .75rem; letter-spacing: .09em; text-transform: uppercase; color: {MUTED}; }}
       .hero h1 {{ font-size: 2.15rem; line-height: 1.15; margin: .25rem 0 .35rem 0; padding: 0; color: {INK}; }}
-      .hero p {{ color: {MUTED}; font-size: 1.02rem; margin: 0 0 .2rem 0; max-width: 62ch; }}
+      .hero p {{ color: {MUTED}; font-size: 1.02rem; margin: 0; max-width: 62ch; }}
 
-      .sec {{ display: flex; align-items: center; gap: .65rem; margin: 2.2rem 0 .1rem 0; }}
+      .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+               gap: .8rem; margin: 1.1rem 0 .2rem 0; }}
+      .kpi {{ border: 1px solid {LINE}; border-radius: 10px; padding: .8rem 1rem .85rem 1rem; background: #fafafa; }}
+      .kpi .l {{ font-size: .78rem; color: {MUTED}; }}
+      .kpi .v {{ font-size: 1.65rem; font-weight: 600; line-height: 1.25; color: {INK}; margin-top: .1rem; }}
+      .kpi .s {{ font-size: .78rem; color: {MUTED}; margin-top: .1rem; min-height: 1.1em; }}
+      .kpi.bad .s {{ color: {ACCENT}; }}
+      .kpi.good .s {{ color: {GOOD}; }}
+
+      .sec {{ display: flex; align-items: center; gap: .65rem; margin: 2.4rem 0 .15rem 0; }}
       .sec h2 {{ font-size: 1.35rem; margin: 0; padding: 0; color: {INK}; }}
-      .chip {{ background: {ACCENT}; color: white; font-weight: 600; font-size: .8rem;
+      .chip {{ background: {ACCENT}; color: white; font-weight: 600; font-size: .8rem; flex: none;
                width: 1.55rem; height: 1.55rem; border-radius: 50%;
                display: inline-flex; align-items: center; justify-content: center; }}
-      .blurb {{ color: {MUTED}; margin: 0 0 .9rem 2.2rem; max-width: 80ch; }}
-
-      div[data-testid="stMetric"] {{ background: #fafafa; }}
-      div[data-testid="stMetricValue"] {{ font-size: 1.7rem; }}
-      div[data-testid="stMetricLabel"] p {{ color: {MUTED}; font-size: .82rem; }}
+      .blurb {{ color: {MUTED}; margin: 0 0 .4rem 2.2rem; max-width: 80ch; }}
 
       .note {{ border-left: 3px solid {NEUTRAL}; padding: .15rem 0 .15rem .8rem; color: {MUTED};
-               font-size: .9rem; margin: .6rem 0 0 0; }}
+               font-size: .9rem; margin: .8rem 0 1rem 0; }}
       .note b {{ color: {INK}; }}
-      hr {{ margin: 2rem 0 0 0 !important; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -98,7 +106,7 @@ def load_routes() -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame()
     out = pd.read_csv(path)
-    out["route"] = out["route"].str.replace(" -> ", " → ", regex=False)  # match the simulation labels
+    out["route"] = out["route"].str.replace(" -> ", " → ", regex=False)
     return out
 
 
@@ -150,30 +158,46 @@ def route_actuals(_df: pd.DataFrame, min_orders: int) -> tuple[pd.DataFrame, dic
 
 
 @st.cache_data(show_spinner=False)
-def simulate(target: float, min_orders: int) -> pd.DataFrame:
-    """Required promise per route = ceil((1 − target) quantile of actual days)."""
+def simulate(target: float, min_orders: int, mode: str) -> pd.DataFrame:
+    """Same rule as notebook 04.
+
+    required promise = ceil((1 − target) quantile of the route's actual days).
+    mode "cap":   routes already at or under the target are left alone.
+    mode "reset": every route is set to its required promise (a diagnostic).
+    """
     routes, actuals = route_actuals(load_orders(), min_orders)
     out = []
     for row in routes.itertuples():
         actual = actuals[(row.seller_state, row.customer_state)]
-        required = int(np.ceil(np.quantile(actual, 1 - target)))
+        current_promise = float(row.current_promise)
+        if mode == "cap" and row.current_late <= target:
+            required, achieved = current_promise, float(row.current_late)
+        else:
+            required = float(np.ceil(np.quantile(actual, 1 - target)))
+            achieved = float((actual > required).mean())
         out.append({
-            "route": row.route,
-            "orders": row.orders,
-            "current_promise": row.current_promise,
-            "required_promise": required,
-            "extra_days": required - row.current_promise,
-            "current_late": row.current_late,
-            "achieved_late": float((actual > required).mean()),
+            "route": row.route, "orders": int(row.orders),
+            "current_promise": current_promise, "required_promise": required,
+            "extra_days": required - current_promise,
+            "current_late": float(row.current_late), "achieved_late": achieved,
         })
     res = pd.DataFrame(out)
-    if res.empty:
-        return res
-    res["late_avoided"] = (res.current_late - res.achieved_late).clip(lower=0) * res.orders
+    if not res.empty:
+        res["late_avoided"] = (res.current_late - res.achieved_late) * res.orders
     return res
 
 
 # ------------------------------------------------------------------------ helpers
+def kpi_row(items: list[tuple[str, str, str, str]]) -> None:
+    """items: (label, value, sub, tone) with tone in {'', 'bad', 'good'}."""
+    cards = "".join(
+        f'<div class="kpi {tone}"><div class="l">{label}</div><div class="v">{value}</div>'
+        f'<div class="s">{sub}</div></div>'
+        for label, value, sub, tone in items
+    )
+    st.markdown(f'<div class="kpis">{cards}</div>', unsafe_allow_html=True)
+
+
 def section(num: int, title: str, blurb: str) -> None:
     st.markdown(
         f'<div class="sec"><span class="chip">{num}</span><h2>{title}</h2></div>'
@@ -184,15 +208,17 @@ def section(num: int, title: str, blurb: str) -> None:
 
 def tidy(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
-        height=height, margin=dict(l=8, r=8, t=12, b=8), showlegend=False,
+        height=height, margin=dict(l=8, r=8, t=8, b=8), showlegend=False,
         plot_bgcolor="white", paper_bgcolor="white",
-        font=dict(family=FONT, size=13, color=INK),
-        hoverlabel=dict(bgcolor="white", font_size=12, font_family=FONT),
+        font=dict(size=13, color=INK),
+        hoverlabel=dict(bgcolor="white", font_size=12),
     )
     fig.update_xaxes(showgrid=False, linecolor="#d4d4d8")
     fig.update_yaxes(gridcolor=GRID, zeroline=False)
     return fig
 
+
+NO_BAR = {"displayModeBar": False}
 
 # -------------------------------------------------------------------------- header
 st.markdown(
@@ -224,15 +250,14 @@ late_rate = df.is_late.mean() * 100
 low_late = df.loc[df.is_late, "low_review"].mean() * 100
 low_ontime = df.loc[~df.is_late, "low_review"].mean() * 100
 
-st.write("")
-c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Orders analysed", f"{len(df):,}", border=True)
-c2.metric("Delivered late", f"{late_rate:.1f}%", border=True)
-c3.metric("1–2 stars when late", f"{low_late:.1f}%",
-          f"{low_late / low_ontime:.1f}× the on-time rate", delta_color="inverse", border=True)
-c4.metric("1–2 stars when on time", f"{low_ontime:.1f}%", border=True)
-c5.metric("Median promise → actual", f"{df.promised_days.median():.0f} → {df.actual_days.median():.0f} days",
-          border=True)
+kpi_row([
+    ("Orders analysed", f"{len(df):,}", "delivered, 2017-01 to 2018-08", ""),
+    ("Delivered late", f"{late_rate:.1f}%", "after the estimated date", ""),
+    ("1–2 stars when late", f"{low_late:.1f}%", f"{low_late / low_ontime:.1f}× the on-time rate", "bad"),
+    ("1–2 stars when on time", f"{low_ontime:.1f}%", "baseline", "good"),
+    ("Median promise vs actual", f"{df.promised_days.median():.0f} vs {df.actual_days.median():.0f} d",
+     "promised vs delivered", ""),
+])
 
 # ------------------------------------------------------------------ dose response
 dose = dose_response(df)
@@ -248,7 +273,7 @@ section(1, "Lateness is a cliff, not a gradient", blurb)
 
 fig = go.Figure()
 fig.add_trace(go.Bar(
-    x=dose.label, y=dose.low_rate,
+    x=dose.label, y=dose.low_rate, width=0.55,
     marker_color=[GOOD if b.startswith("early") else ACCENT for b in dose.bucket],
     error_y=dict(type="data", symmetric=False,
                  array=dose.ci_high - dose.low_rate, arrayminus=dose.low_rate - dose.ci_low,
@@ -256,22 +281,20 @@ fig.add_trace(go.Bar(
     customdata=np.stack([dose.orders, dose.mean_review], axis=-1),
     hovertemplate="<b>%{x}</b><br>1–2 star rate %{y:.1f}%<br>orders %{customdata[0]:,.0f}"
                   "<br>mean score %{customdata[1]:.2f}<extra></extra>",
-    width=0.55,
 ))
 fig.add_trace(go.Scatter(
     x=dose.label, y=dose.ci_high, mode="text", text=[f"{v:.1f}%" for v in dose.low_rate],
     textposition="top center", textfont=dict(size=13, color=INK), hoverinfo="skip",
 ))
-tidy(fig, 360)
-fig.update_yaxes(title_text="orders with 1–2 stars (%)", range=[0, float(dose.ci_high.max()) * 1.18])
-st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
-st.caption("Bars show the rate with 95% Wilson intervals. Descriptive, not causal: the project’s fixed-effects "
-           "models in the notebooks shrink the odds ratio by almost nothing, but unmeasured seller and product "
-           "quality remain.")
+tidy(fig, 340)
+fig.update_yaxes(title_text="orders with 1–2 stars (%)", range=[0, float(dose.ci_high.max()) * 1.1])
+st.plotly_chart(fig, width="stretch", config=NO_BAR)
+st.caption("Bars show the rate with 95% Wilson intervals. Descriptive, not causal: route and seller fixed effects in "
+           "the notebooks barely move the odds ratio, but unmeasured product and seller quality remain.")
 
 # ------------------------------------------------------------------------ routes
 section(2, "The promise breaks on a few long corridors",
-        "Late rate by seller state and customer state, single-seller orders on routes with at least 100 orders.")
+        "Late rate by seller state and customer state, single-seller orders, routes with at least 100 orders.")
 if routes.empty:
     st.info("Route metrics missing — rerun `python src/build_dataset.py`.")
 else:
@@ -288,13 +311,13 @@ else:
             z=pivot.values, x=pivot.columns, y=pivot.index, xgap=2, ygap=2, hoverongaps=False,
             colorscale=[[0, "#fdf2e9"], [0.35, "#f4a582"], [0.7, "#c2410c"], [1, "#7c2d12"]],
             zmin=0, texttemplate="%{z:.0f}", textfont=dict(size=11),
-            colorbar=dict(title=dict(text="late %", side="top"), thickness=10, len=0.9),
+            colorbar=dict(title=dict(text="late %", side="top"), thickness=10, len=0.85, y=0.45),
             hovertemplate="seller %{y} → customer %{x}<br>late rate %{z:.1f}%<extra></extra>",
         ))
-        tidy(heat, 388)
-        heat.update_xaxes(title_text="customer state", side="bottom")
+        tidy(heat, 400)
+        heat.update_xaxes(title_text="customer state", side="top", showgrid=False)
         heat.update_yaxes(title_text="seller state", autorange="reversed", showgrid=False)
-        st.plotly_chart(heat, width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(heat, width="stretch", config=NO_BAR)
     with right:
         st.markdown("**Ten highest late rates**")
         worst = routes.nlargest(10, "late_rate_pct")[
@@ -317,60 +340,89 @@ else:
 
 # ------------------------------------------------------------------------ policy
 section(3, "Cap the worst routes; don’t pad everyone",
-        "For each route, the required promise is the (1 − target) quantile of its actual delivery days, "
-        "rounded up to whole days. This is an in-sample counterfactual: delivery times are assumed not to "
-        "change when the promise does.")
+        "For each route the required promise is the (1 − target) quantile of its actual delivery days, rounded up. "
+        "This is an in-sample counterfactual: delivery times are assumed not to change when the promise does.")
 
 with st.container(border=True):
+    mode_label = st.radio("Policy", list(MODES.values()), horizontal=True)
     s1, s2 = st.columns(2, gap="large")
     target = s1.slider("Target late rate per route (%)", 1, 20, 10, step=1) / 100
     min_orders = s2.slider("Minimum orders per route", 100, 500, 100, step=50)
+mode = next(k for k, v in MODES.items() if v == mode_label)
 
-sim = simulate(target, min_orders)
+sim = simulate(target, min_orders, mode)
 if sim.empty:
     st.warning("No routes meet that order floor. Lower the minimum orders per route.")
     st.stop()
 
-total = sim.orders.sum()
+total = int(sim.orders.sum())
 before = float((sim.current_late * sim.orders).sum() / total)
 after = float((sim.achieved_late * sim.orders).sum() / total)
-avg_extra = float((sim.extra_days.clip(lower=0) * sim.orders).sum() / total)
+avg_change = float((sim.extra_days * sim.orders).sum() / total)
 avoided = float(sim.late_avoided.sum() / total * 10_000)
+changed = int((sim.extra_days != 0).sum())
 
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("Avg promise increase", f"+{avg_extra:.2f} days", border=True)
-k2.metric("Late rate", f"{after * 100:.1f}%", f"{(after - before) * 100:+.1f} pp vs {before * 100:.1f}%",
-          delta_color="inverse", border=True)
-k3.metric("Late orders avoided / 10k", f"{avoided:,.0f}", border=True)
-k4.metric("1–2 star reviews avoided / 10k", f"{avoided * AME:,.0f}",
-          f"95% CI {avoided * AME_LO:,.0f}–{avoided * AME_HI:,.0f}", delta_color="off", border=True)
+kpi_row([
+    ("Routes changed", f"{changed} of {len(sim)}", f"{int((sim.extra_days > 0).sum())} padded · "
+     f"{int((sim.extra_days < 0).sum())} shortened", ""),
+    ("Avg promise change", f"{avg_change:+.2f} days", "order-weighted, network-wide", ""),
+    ("Late rate", f"{after * 100:.1f}%", f"from {before * 100:.1f}% ({(after - before) * 100:+.1f} pp)",
+     "good" if after < before else "bad"),
+    ("Late orders avoided / 10k", f"{avoided:,.0f}",
+     "per 10,000 orders" if avoided > 0 else "negative: more late orders than today",
+     "good" if avoided > 0 else "bad"),
+    ("1–2 star reviews avoided / 10k", f"{avoided * AME:,.0f}",
+     f"95% CI {avoided * AME_LO:,.0f} to {avoided * AME_HI:,.0f}", "good" if avoided > 0 else "bad"),
+])
 
-chart = sim[sim.extra_days > 0].sort_values("late_avoided", ascending=False).head(15).iloc[::-1]
-if chart.empty:
-    st.info("At this target every route already meets it, so no promises change.")
+if mode == "cap":
+    chart = sim[sim.extra_days > 0].sort_values("late_avoided", ascending=False).head(15).iloc[::-1]
+    if chart.empty:
+        st.info("At this target every route already meets it, so no promises change.")
+    else:
+        st.markdown(f"**Where the gain comes from**, top routes at a {target:.0%} target")
+        fig2 = go.Figure(go.Bar(
+            x=chart.late_avoided, y=chart.route, orientation="h", marker_color=ACCENT, width=0.65,
+            text=[f"+{d:.0f} d" for d in chart.extra_days], textposition="outside", cliponaxis=False,
+            customdata=np.stack([chart.extra_days, chart.current_late * 100, chart.achieved_late * 100,
+                                 chart.orders], axis=-1),
+            hovertemplate="<b>%{y}</b><br>late orders avoided %{x:.0f} of %{customdata[3]:,.0f}"
+                          "<br>promise +%{customdata[0]:.0f} days"
+                          "<br>late rate %{customdata[1]:.0f}% → %{customdata[2]:.0f}%<extra></extra>",
+        ))
+        tidy(fig2, max(260, 27 * len(chart) + 70))
+        fig2.update_xaxes(title_text="late orders avoided at this route’s volume", showgrid=True, gridcolor=GRID)
+        fig2.update_yaxes(showgrid=False)
+        st.plotly_chart(fig2, width="stretch", config=NO_BAR)
+        st.caption("Labels show the extra promised days each route would need.")
 else:
-    st.markdown(f"**Where the gain comes from** — top routes at a {target:.0%} target")
+    chart = sim.reindex(sim.extra_days.abs().sort_values(ascending=False).index).head(15).iloc[::-1]
+    st.markdown("**Promise change by route**, largest moves")
     fig2 = go.Figure(go.Bar(
-        x=chart.late_avoided, y=chart.route, orientation="h", marker_color=ACCENT, width=0.65,
-        text=[f"+{d:.0f} d" for d in chart.extra_days], textposition="outside", cliponaxis=False,
-        customdata=np.stack([chart.extra_days, chart.current_late * 100, chart.achieved_late * 100,
-                             chart.orders], axis=-1),
-        hovertemplate="<b>%{y}</b><br>late orders avoided %{x:.0f} of %{customdata[3]:,.0f}"
-                      "<br>promise +%{customdata[0]:.0f} days"
-                      "<br>late rate %{customdata[1]:.0f}% → %{customdata[2]:.0f}%<extra></extra>",
+        x=chart.extra_days, y=chart.route, orientation="h", width=0.65,
+        marker_color=[ACCENT if d > 0 else GOOD for d in chart.extra_days],
+        text=[f"{d:+.0f} d" for d in chart.extra_days], textposition="outside", cliponaxis=False,
+        hovertemplate="<b>%{y}</b><br>promise change %{x:+.0f} days<extra></extra>",
     ))
-    tidy(fig2, max(260, 28 * len(chart) + 60))
-    fig2.update_xaxes(title_text="late orders avoided at this route’s volume", gridcolor=GRID, showgrid=True)
+    tidy(fig2, max(260, 27 * len(chart) + 70))
+    fig2.update_xaxes(title_text="change in promised days (orange = longer, teal = shorter)",
+                      showgrid=True, gridcolor=GRID, zeroline=True, zerolinecolor="#a1a1aa")
     fig2.update_yaxes(showgrid=False)
-    st.plotly_chart(fig2, width="stretch", config={"displayModeBar": False})
-    st.caption("Labels show the extra promised days each route would need.")
+    st.plotly_chart(fig2, width="stretch", config=NO_BAR)
 
-if avg_extra > 0:
-    breakeven = (avoided * AME) / (10_000 * avg_extra)
+if mode == "cap" and avg_change > 0:
+    breakeven = (avoided * AME) / (10_000 * avg_change)
     st.markdown(
         f'<div class="note"><b>Cost side.</b> The data cannot price a longer promise. This policy breaks even '
         f"only if each extra promised day costs less than <b>{breakeven:.2%}</b> of conversion, and that "
         f"assumes one avoided low review equals one saved order.</div>",
+        unsafe_allow_html=True,
+    )
+elif mode == "reset":
+    st.markdown(
+        '<div class="note"><b>Diagnostic only.</b> Resetting every route shortens promises on padded routes, '
+        "which raises the late rate. It shows how much slack the network carries, but shortening is a "
+        "conversion bet that this dataset cannot evaluate.</div>",
         unsafe_allow_html=True,
     )
 
@@ -384,7 +436,7 @@ with st.expander("Route-by-route simulation"):
         column_config={
             "route": "Route", "orders": st.column_config.NumberColumn("Orders", format="%d"),
             "current_promise": st.column_config.NumberColumn("Current promise (d)", format="%.0f"),
-            "required_promise": st.column_config.NumberColumn("Required promise (d)", format="%d"),
+            "required_promise": st.column_config.NumberColumn("Required promise (d)", format="%.0f"),
             "extra_days": st.column_config.NumberColumn("Change (d)", format="%+.0f"),
             "current_late": st.column_config.NumberColumn("Late now", format="percent"),
             "achieved_late": st.column_config.NumberColumn("Late after", format="percent"),
@@ -392,7 +444,7 @@ with st.expander("Route-by-route simulation"):
         },
     )
 
-with st.expander("Caveats — what this page cannot claim"):
+with st.expander("Caveats: what this page cannot claim"):
     st.markdown(
         """
 - **Observational data.** Lateness is associated with lower reviews; product quality, seller communication and
