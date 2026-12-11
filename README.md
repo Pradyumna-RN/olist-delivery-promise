@@ -2,13 +2,15 @@
 
 > **How should a marketplace set its delivery promise, and what do late deliveries actually cost in satisfaction?**
 
+**🔗 [Live interactive app](https://delivery-promise-optimization-olist-e-commerce-epc3zbxvtpzumin.streamlit.app/)** · **📄 [Methodology](docs/METHODOLOGY.md)** · **📓 [Policy notebook](notebooks/04_routes_policy.ipynb)**
+
+> **Short on time?** 30 seconds: read this page. 5 minutes: open the live app and its policy simulator. Full detail: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) and the five notebooks in [`notebooks/`](notebooks/) (outputs already saved, no need to run anything).
+
 **Result in three lines:** late deliveries draw 1–2 star reviews **62%** of the time versus **9%** on time (odds ratio 15.8, unchanged under route and seller fixed effects). The damage is a cliff in the first week late, not a gradient. Capping the worst routes at a 10% late rate costs only **+0.76 promised days** network-wide; blanket padding is not supported by this data.
 
 [![Streamlit app](assets/streamlit-app.png)](assets/streamlit-app.png)
 
 ![Policy simulator](assets/streamlit-policy.png)
-
-**🔗 Live app:** https://delivery-promise-optimization-olist-e-commerce-epc3zbxvtpzumin.streamlit.app/
 
 **Data:** public [Olist Brazilian E-Commerce dataset](https://github.com/olist/work-at-olist-data), 99,441 orders (2016–2018). **Analysed:** 95,344 delivered orders · 6.7% late · 69 routes with ≥100 orders.
 **Stack:** DuckDB SQL → Python (pandas, statsmodels) → Jupyter → Streamlit
@@ -73,6 +75,12 @@
 └── requirements.txt
 ```
 
+## Skills shown
+
+DuckDB SQL · data-quality auditing · odds ratios & marginal effects · bootstrap intervals · fixed-effects robustness · policy simulation with temporal holdout · Streamlit · honest limitation writing
+
+---
+
 ## Run it
 
 ```bash
@@ -84,5 +92,3 @@ python -m streamlit run app/streamlit_app.py
 ```
 
 **Deploy (Streamlit Cloud):** set the main file path to `app/streamlit_app.py`. `data/processed/orders.parquet` is committed to the repo, so the app loads its data directly — no download or build step runs on the server.
-
-**Skills shown:** DuckDB SQL · data-quality auditing · odds ratios & marginal effects · bootstrap intervals · fixed-effects robustness · policy simulation with temporal holdout · Streamlit · honest limitation writing
